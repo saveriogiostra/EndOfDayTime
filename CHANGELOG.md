@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 All packages are released together and share one version number.
 
+## [Unreleased]
+
+### Fixed
+
+- **Entity Framework Core:** `ApplyEndOfDayTimeConverter()` no longer throws
+  `InvalidOperationException` on models with owned types; properties of owned types
+  now get the converter too.
+- **Blazor:** `EndOfDayTimeInput` now shows a `Value` set after the first render, for
+  example data loaded in `OnInitializedAsync` or a form reset from code. Before, the
+  field kept showing the first value.
+- **ASP.NET Core:** `<eodt-input asp-for>` now includes the field prefix of editor
+  templates and partials in `name` and `id`, so the posted value binds to the model.
+- **ASP.NET Core:** the tag helper and the HtmlHelper extensions generate `id` the same
+  way ASP.NET does (`Shifts[0].Start` → `Shifts_0__Start`), so `<label asp-for>` and
+  validation messages attach to the field.
+- **ASP.NET Core:** after a failed POST, `<eodt-input asp-for>` and `EndOfDayTimeInputFor`
+  show the text the user posted (e.g. `25:00`) instead of the model value, as ASP.NET's
+  own inputs do. Before, an invalid entry disappeared and only the error remained.
+- **ASP.NET Core, WebForms, Blazor:** the input script no longer loses track of the
+  field after cut (Ctrl+X), undo, drag-and-drop, or text from an IME or a mobile
+  keyboard. Before, the next digit brought back the old digits.
+- **WinForms, WPF:** digits typed or pasted from other scripts (Arabic-Indic,
+  full-width, …) are converted to ASCII. Before, they were shown but always failed
+  validation.
+- **Blazor:** disposing `EndOfDayTimeInput` after the Blazor Server circuit has
+  disconnected (e.g. the tab was closed) no longer throws `JSDisconnectedException`.
+
 ## [2.0.0] - 2026-10-09
 
 2.0.0 fixes the handling of `00:00`, which the UI controls used to treat as "empty",

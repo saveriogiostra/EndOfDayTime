@@ -49,12 +49,18 @@ namespace EndOfDayTime.AspNet
 
             if (For != null)
             {
-                output.Attributes.SetAttribute("name", For.Name);
-                output.Attributes.SetAttribute("id", For.Name.Replace(".", "_"));
+                // Include the HtmlFieldPrefix of editor templates and partials,
+                // as the built-in input tag helper does.
+                var fullName = ViewContext != null
+                    ? ViewContext.ViewData.TemplateInfo.GetFullHtmlFieldName(For.Name)
+                    : For.Name;
+                output.Attributes.SetAttribute("name", fullName);
+                output.Attributes.SetAttribute("id", TagBuilder.CreateSanitizedId(fullName, "_"));
 
-                var value = For.Model;
-                if (value is EodtCore.EndOfDayTime t)
-                    output.Attributes.SetAttribute("value", t.ToString());
+                var text = EndOfDayTimeHtmlHelperExtensions.GetDisplayText(
+                    ViewContext?.ViewData.ModelState, fullName, For.Model);
+                if (!string.IsNullOrEmpty(text))
+                    output.Attributes.SetAttribute("value", text);
             }
         }
     }

@@ -173,6 +173,19 @@ namespace EndOfDayTime.Wpf
             _updating = false;
         }
 
+        // Keyboards that type other Unicode decimal digits (Arabic-Indic, full-width, …)
+        // are mapped to ASCII, the only digits EndOfDayTime.TryParse accepts.
+        private static bool TryGetAsciiDigit(char c, out char digit)
+        {
+            if (char.IsDigit(c))
+            {
+                digit = (char)('0' + (int)char.GetNumericValue(c));
+                return true;
+            }
+            digit = '\0';
+            return false;
+        }
+
         // ── Position mapping ──────────────────────────────────────────────
 
         private int TextPosToDigitPos(int textPos)
@@ -191,7 +204,7 @@ namespace EndOfDayTime.Wpf
 
             foreach (var c in e.Text)
             {
-                if (!char.IsDigit(c)) continue;
+                if (!TryGetAsciiDigit(c, out var digit)) continue;
 
                 int insertAt;
                 if (SelectionLength > 0)
@@ -209,7 +222,7 @@ namespace EndOfDayTime.Wpf
 
                 if (_digits.Length < 4)
                 {
-                    _digits = _digits.Insert(insertAt, c.ToString());
+                    _digits = _digits.Insert(insertAt, digit.ToString());
                     if (_digits.Length > 4) _digits = _digits.Substring(0, 4);
                     SetDigits(_digits, insertAt + 1);
                 }
@@ -274,8 +287,8 @@ namespace EndOfDayTime.Wpf
             // Handle paste — extract digits only
             var digits = string.Empty;
             foreach (var c in Text)
-                if (char.IsDigit(c) && digits.Length < 4)
-                    digits += c;
+                if (TryGetAsciiDigit(c, out var digit) && digits.Length < 4)
+                    digits += digit;
 
             SetDigits(digits);
         }

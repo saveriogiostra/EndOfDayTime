@@ -43,6 +43,15 @@ namespace EndOfDayTime.AspNet.Tests
         }
 
         [Fact]
+        public void EndOfDayTimeInput_CollectionName_SanitizesIdLikeAspNet()
+        {
+            var result = RenderHtml(
+                EndOfDayTimeHtmlHelperExtensions.BuildEndOfDayTimeInput("Shifts[0].End"));
+            Assert.Contains("name=\"Shifts[0].End\"", result);
+            Assert.Contains("id=\"Shifts_0__End\"", result);
+        }
+
+        [Fact]
         public void EndOfDayTimeInput_WithValue_SetsValue()
         {
             var result = RenderHtml(

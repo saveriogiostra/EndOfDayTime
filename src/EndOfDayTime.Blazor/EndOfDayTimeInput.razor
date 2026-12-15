@@ -20,6 +20,9 @@
     private IJSObjectReference? _module;
     private IJSObjectReference? _instance;
     private DotNetObjectReference<EndOfDayTimeInput<TValue>>? _dotNetRef;
+    // The value the JS side is showing; a Value parameter that differs came from outside.
+    private TValue? _displayedValue;
+    private bool _pushPending;
 
     public EndOfDayTimeInput()
     {
@@ -39,16 +42,39 @@
             _instance = await _module.InvokeAsync<IJSObjectReference>(
                 "initEndOfDayTimeInput", _inputRef, _dotNetRef);
 
-            // Set initial value if any
+            // Set initial value if any. Value is read after the awaits above,
+            // so changes made meanwhile are included.
+            _displayedValue = Value;
+            _pushPending = false;
             var initial = FormatValueAsString(Value);
             if (!string.IsNullOrEmpty(initial))
                 await _instance.InvokeVoidAsync("setValue", initial);
         }
+        else if (_pushPending && _instance != null)
+        {
+            _displayedValue = Value;
+            _pushPending = false;
+            await _instance.InvokeVoidAsync("setValue", FormatValueAsString(Value) ?? string.Empty);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (!EqualityComparer<TValue>.Default.Equals(Value, _displayedValue))
+            _pushPending = true;
     }
 
     [JSInvokable]
     public void OnDigitsChanged(string rendered)
     {
+        // Record the value before setting it: ValueChanged can re-render the parent
+        // synchronously, and that must not look like a change from outside.
+        // Partial or invalid input leaves the value unchanged.
+        if (TryParseValueFromString(rendered, out var parsed, out _))
+            _displayedValue = parsed;
+        else if (string.IsNullOrEmpty(rendered) && Nullable.GetUnderlyingType(typeof(TValue)) != null)
+            _displayedValue = default;
         CurrentValueAsString = rendered;
         _errorMessage = string.Empty;
         // NON chiamare StateHasChanged() — il JS gestisce già il DOM
@@ -100,10 +126,20 @@
 
     public async ValueTask DisposeAsync()
     {
-        if (_instance != null)
-            await _instance.DisposeAsync();
-        if (_module != null)
-            await _module.DisposeAsync();
-        _dotNetRef?.Dispose();
+        try
+        {
+            if (_instance != null)
+                await _instance.DisposeAsync();
+            if (_module != null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Blazor Server: the circuit is gone (tab closed), and the JS objects with it.
+        }
+        finally
+        {
+            _dotNetRef?.Dispose();
+        }
     }
 }
