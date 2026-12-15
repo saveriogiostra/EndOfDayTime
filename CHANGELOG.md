@@ -21,6 +21,14 @@ All packages are released together and share one version number.
 - **ASP.NET Core:** the tag helper and the HtmlHelper extensions generate `id` the same
   way ASP.NET does (`Shifts[0].Start` → `Shifts_0__Start`), so `<label asp-for>` and
   validation messages attach to the field.
+- **ASP.NET Core, WebForms, Blazor:** the input script no longer loses track of the
+  field after cut (Ctrl+X), undo, drag-and-drop, or text from an IME or a mobile
+  keyboard. Before, the next digit brought back the old digits.
+- **WinForms, WPF:** digits typed or pasted from other scripts (Arabic-Indic,
+  full-width, …) are converted to ASCII. Before, they were shown but always failed
+  validation.
+- **Blazor:** disposing `EndOfDayTimeInput` after the Blazor Server circuit has
+  disconnected (e.g. the tab was closed) no longer throws `JSDisconnectedException`.
 
 ## [2.0.0] - 2026-10-09
 

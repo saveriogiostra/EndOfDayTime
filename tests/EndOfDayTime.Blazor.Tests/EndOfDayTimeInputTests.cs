@@ -1,4 +1,6 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Xunit;
 using EodtCore = EndOfDayTime.Core;
 using EndOfDayTime.Blazor;
@@ -182,6 +184,34 @@ namespace EndOfDayTime.Blazor.Tests
             cut.InvokeAsync(() => cut.Instance.OnBlur());
             cut.WaitForAssertion(() =>
                 Assert.Empty(cut.FindAll("span.eodt-validation-error")));
+        }
+
+        // ── Disposal ─────────────────────────────────────────────────────
+
+        // Blazor Server after the tab is closed: every JS call fails with JSDisconnectedException.
+        private sealed class DisconnectedJSRuntime : IJSRuntime, IJSObjectReference
+        {
+            public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+                ValueTask.FromResult(typeof(TValue) == typeof(IJSObjectReference) ? (TValue)(object)this : default!);
+
+            public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+                InvokeAsync<TValue>(identifier, args);
+
+            public ValueTask DisposeAsync() =>
+                ValueTask.FromException(new JSDisconnectedException("The circuit is disconnected."));
+        }
+
+        [Fact]
+        public async Task Dispose_AfterCircuitDisconnected_DoesNotThrow()
+        {
+            Services.AddSingleton<IJSRuntime>(new DisconnectedJSRuntime());
+            var model = new NullableTestModel { End = new EodtCore.EndOfDayTime(9, 0) };
+            var cut = RenderComponent<EndOfDayTimeInput<EodtCore.EndOfDayTime?>>(parameters => parameters
+                .Add(p => p.Value, model.End)
+                .Add(p => p.ValueExpression, () => model.End));
+
+            var ex = await Record.ExceptionAsync(() => cut.Instance.DisposeAsync().AsTask());
+            Assert.Null(ex);
         }
 
         // ── EditForm integration ─────────────────────────────────────────

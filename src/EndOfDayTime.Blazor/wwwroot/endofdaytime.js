@@ -1,6 +1,14 @@
 export function initEndOfDayTimeInput(element, dotNetRef) {
   let digits = "";
 
+  function digitsFrom(text) {
+    let result = "";
+    for (const c of text) {
+      if (/\d/.test(c) && result.length < 4) result += c;
+    }
+    return result;
+  }
+
   function render() {
     const rendered =
       digits.length >= 2
@@ -44,11 +52,7 @@ export function initEndOfDayTimeInput(element, dotNetRef) {
 
   element.addEventListener("paste", function (e) {
     e.preventDefault();
-    const pasted = (e.clipboardData || window.clipboardData).getData("text");
-    digits = "";
-    for (const c of pasted) {
-      if (/\d/.test(c) && digits.length < 4) digits += c;
-    }
+    digits = digitsFrom((e.clipboardData || window.clipboardData).getData("text"));
     render();
   });
 
@@ -56,18 +60,16 @@ export function initEndOfDayTimeInput(element, dotNetRef) {
     dotNetRef.invokeMethodAsync("OnBlur");
   });
 
-  element.addEventListener("input", function (e) {
-    e.preventDefault();
+  // Cut, undo, drag-and-drop and mobile keyboards (key "Unidentified") change the
+  // text without a keydown handled above: take the digits from what is there now.
+  element.addEventListener("input", function () {
+    digits = digitsFrom(element.value);
+    render();
   });
 
   return {
     setValue: function (value) {
-      digits = "";
-      if (value) {
-        for (const c of value.replace(":", "")) {
-          if (/\d/.test(c) && digits.length < 4) digits += c;
-        }
-      }
+      digits = value ? digitsFrom(value) : "";
       render();
     },
   };

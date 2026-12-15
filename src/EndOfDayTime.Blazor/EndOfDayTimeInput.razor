@@ -126,10 +126,20 @@
 
     public async ValueTask DisposeAsync()
     {
-        if (_instance != null)
-            await _instance.DisposeAsync();
-        if (_module != null)
-            await _module.DisposeAsync();
-        _dotNetRef?.Dispose();
+        try
+        {
+            if (_instance != null)
+                await _instance.DisposeAsync();
+            if (_module != null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Blazor Server: the circuit is gone (tab closed), and the JS objects with it.
+        }
+        finally
+        {
+            _dotNetRef?.Dispose();
+        }
     }
 }

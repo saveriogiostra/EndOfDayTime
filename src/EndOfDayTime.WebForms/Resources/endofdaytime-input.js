@@ -2,6 +2,14 @@
   function initEndOfDayTimeInput(element) {
     var digits = "";
 
+    function digitsFrom(text) {
+      var result = "";
+      for (var i = 0; i < text.length && result.length < 4; i++) {
+        if (/\d/.test(text[i])) result += text[i];
+      }
+      return result;
+    }
+
     function render() {
       var rendered =
         digits.length >= 2
@@ -43,20 +51,20 @@
 
     element.addEventListener("paste", function (e) {
       e.preventDefault();
-      var pasted = (e.clipboardData || window.clipboardData).getData("text");
-      digits = "";
-      for (var i = 0; i < pasted.length; i++) {
-        if (/\d/.test(pasted[i]) && digits.length < 4) digits += pasted[i];
-      }
+      digits = digitsFrom((e.clipboardData || window.clipboardData).getData("text"));
+      render();
+    });
+
+    // Cut, undo, drag-and-drop and mobile keyboards (key "Unidentified") change the
+    // text without a keydown handled above: take the digits from what is there now.
+    element.addEventListener("input", function () {
+      digits = digitsFrom(element.value);
       render();
     });
 
     // Initialize from existing value
     if (element.value) {
-      var existing = element.value.replace(":", "");
-      for (var i = 0; i < existing.length && digits.length < 4; i++) {
-        if (/\d/.test(existing[i])) digits += existing[i];
-      }
+      digits = digitsFrom(element.value);
       render();
     }
   }

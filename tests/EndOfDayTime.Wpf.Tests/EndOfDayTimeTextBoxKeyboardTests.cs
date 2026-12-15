@@ -57,6 +57,37 @@ namespace EndOfDayTime.Wpf.Tests
         private static void LoseFocus(EndOfDayTimeTextBox control) =>
             control.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
 
+        // ── Non-ASCII digits ─────────────────────────────────────────────
+
+        [Theory]
+        [InlineData("٠٩٣٠")] // Arabic-Indic ٠٩٣٠
+        [InlineData("０９３０")] // full-width ０９３０
+        public void TypingNonAsciiDigits_MapsToAscii(string keys)
+        {
+            RunOnSta(() =>
+            {
+                var control = new EndOfDayTimeTextBox();
+                Type(control, keys);
+
+                Assert.Equal("09:30", control.Text);
+                Assert.True(control.IsValid);
+                Assert.Equal(new EodtCore.EndOfDayTime(9, 30), control.TimeValue);
+            });
+        }
+
+        [Fact]
+        public void PastingNonAsciiDigits_MapsToAscii()
+        {
+            RunOnSta(() =>
+            {
+                var control = new EndOfDayTimeTextBox();
+                control.Text = "２４:００"; // full-width ２４:００
+
+                Assert.Equal("24:00", control.Text);
+                Assert.Equal(EodtCore.EndOfDayTime.EndOfDay, control.TimeValue);
+            });
+        }
+
         // ── Valid input ──────────────────────────────────────────────────
 
         [Theory]

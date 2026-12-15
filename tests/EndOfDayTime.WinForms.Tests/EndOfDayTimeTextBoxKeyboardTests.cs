@@ -46,6 +46,31 @@ namespace EndOfDayTime.WinForms.Tests
         private static void LoseFocus(Control control) =>
             SendMessage(control.Handle, WM_KILLFOCUS, IntPtr.Zero, IntPtr.Zero);
 
+        // ── Non-ASCII digits ─────────────────────────────────────────────
+
+        [Theory]
+        [InlineData("٠٩٣٠")] // Arabic-Indic ٠٩٣٠
+        [InlineData("０９３０")] // full-width ０９３０
+        public void TypingNonAsciiDigits_MapsToAscii(string keys)
+        {
+            using var control = CreateControl();
+            Type(control, keys);
+
+            Assert.Equal("09:30", control.Text);
+            Assert.True(control.IsValid);
+            Assert.Equal(new EodtCore.EndOfDayTime(9, 30), control.TimeValue);
+        }
+
+        [Fact]
+        public void PastingNonAsciiDigits_MapsToAscii()
+        {
+            using var control = CreateControl();
+            control.Text = "２４:００"; // full-width ２４:００
+
+            Assert.Equal("24:00", control.Text);
+            Assert.Equal(EodtCore.EndOfDayTime.EndOfDay, control.TimeValue);
+        }
+
         // ── Valid input ──────────────────────────────────────────────────
 
         [Theory]

@@ -78,6 +78,15 @@ async function press(key) {
   await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
 }
 async function type(text) { for (const c of text) await press(c); }
+// Ctrl+X: the browser cuts the selection itself, without a keydown the script handles.
+async function cut() {
+  const base = { key: "x", code: "KeyX", windowsVirtualKeyCode: 88, nativeVirtualKeyCode: 88, modifiers: 2 };
+  // The editing command only runs with type "keyDown", not "rawKeyDown".
+  await send("Input.dispatchKeyEvent", { type: "keyDown", ...base, commands: ["cut"] });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+}
+// Text from an IME or a mobile keyboard: an input event with no matching keydown.
+async function insertText(text) { for (const c of text) await send("Input.insertText", { text: c }); }
 
 async function submit() {
   const loaded = waitFor("Page.loadEventFired");
@@ -112,6 +121,18 @@ await type("ab:x-");
 check("letters and symbols rejected", await value("eodtStart"), "");
 await type("0a9b0c0");
 check("mixed input keeps digits only -> '09:00'", await value("eodtStart"), "09:00");
+
+// ── 2b. Edits that bypass keydown ──────────────────────────────────────
+await evaluate(`document.getElementById("eodtStart").select()`);
+await cut();
+check("Ctrl+X empties the field", await value("eodtStart"), "");
+await type("1");
+check("typing after a cut starts over -> '1'", await value("eodtStart"), "1");
+await press("Backspace");
+await insertText("0a900");
+check("IME / mobile keyboard input keeps digits only -> '09:00'", await value("eodtStart"), "09:00");
+await type("5");
+check("typing after IME input continues from it (fifth digit ignored)", await value("eodtStart"), "09:00");
 
 // ── 3. Valid postback: 09:00 – 24:00 ───────────────────────────────────
 await focus("eodtEnd");
