@@ -99,6 +99,10 @@ jobs:
     needs: [build-and-test, webforms-e2e]
     runs-on: windows-latest
     if: startsWith(github.ref, 'refs/tags/v')
+    # id-token lets NuGet/login request the GitHub OIDC token for Trusted Publishing.
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Setup .NET
@@ -112,13 +116,22 @@ jobs:
           name: nupkgs
           path: ./nupkgs
 
+      # Trusted Publishing: exchanges the OIDC token for an API key that lasts one hour,
+      # so there is no long-lived key to store or renew. Needs a Trusted Publishing
+      # policy on nuget.org for this repository and the workflow file ci.yml.
+      - name: NuGet login
+        id: nuget
+        uses: NuGet/login@v1.2.0
+        with:
+          user: saveriogiostra
+
       # The step's exit code is the last command's, so a push that fails in the
       # middle of the loop would otherwise leave the job green.
       - name: Publish to NuGet.org
         run: |
           $failed = @()
           Get-ChildItem ./nupkgs/*.nupkg | ForEach-Object {
-            dotnet nuget push $_.FullName --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+            dotnet nuget push $_.FullName --api-key ${{ steps.nuget.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
             if ($LASTEXITCODE -ne 0) { $failed += $_.Name }
           }
           if ($failed.Count -gt 0) {
