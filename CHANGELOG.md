@@ -21,6 +21,9 @@ All packages are released together and share one version number.
 - **ASP.NET Core:** the tag helper and the HtmlHelper extensions generate `id` the same
   way ASP.NET does (`Shifts[0].Start` → `Shifts_0__Start`), so `<label asp-for>` and
   validation messages attach to the field.
+- **ASP.NET Core:** after a failed POST, `<eodt-input asp-for>` and `EndOfDayTimeInputFor`
+  show the text the user posted (e.g. `25:00`) instead of the model value, as ASP.NET's
+  own inputs do. Before, an invalid entry disappeared and only the error remained.
 - **ASP.NET Core, WebForms, Blazor:** the input script no longer loses track of the
   field after cut (Ctrl+X), undo, drag-and-drop, or text from an IME or a mobile
   keyboard. Before, the next digit brought back the old digits.

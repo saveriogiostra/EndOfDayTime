@@ -61,6 +61,8 @@ Use `EndOfDayTime?` for optional fields: `null` renders an empty input, while `0
 - Paste extracts digits automatically
 - `Ctrl+V` supported
 - Validates on lost focus
+- After a failed POST (`return View(model)` with model state errors) the text the user
+  posted is shown again, even if it is not a valid time, so it can be corrected
 
 ## Requirements
 

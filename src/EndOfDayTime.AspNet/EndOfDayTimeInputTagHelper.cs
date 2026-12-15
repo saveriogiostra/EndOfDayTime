@@ -57,9 +57,10 @@ namespace EndOfDayTime.AspNet
                 output.Attributes.SetAttribute("name", fullName);
                 output.Attributes.SetAttribute("id", TagBuilder.CreateSanitizedId(fullName, "_"));
 
-                var value = For.Model;
-                if (value is EodtCore.EndOfDayTime t)
-                    output.Attributes.SetAttribute("value", t.ToString());
+                var text = EndOfDayTimeHtmlHelperExtensions.GetDisplayText(
+                    ViewContext?.ViewData.ModelState, fullName, For.Model);
+                if (!string.IsNullOrEmpty(text))
+                    output.Attributes.SetAttribute("value", text);
             }
         }
     }

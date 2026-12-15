@@ -182,6 +182,57 @@ namespace EndOfDayTime.AspNet.Tests
             Assert.Equal("Shifts_0__Start", output.Attributes["id"].Value.ToString());
         }
 
+        // ── Posted value after a failed POST ─────────────────────────────
+
+        private static EndOfDayTimeInputTagHelper CreatePostedHelper(
+            string prefix, string name, EodtCore.EndOfDayTime? model, string modelStateKey, string attempted)
+        {
+            var viewContext = CreateViewContext(prefix);
+            viewContext.ViewData.ModelState.SetModelValue(modelStateKey, attempted, attempted);
+            viewContext.ViewData.ModelState.AddModelError(modelStateKey, "Invalid time.");
+            return new EndOfDayTimeInputTagHelper
+            {
+                For = CreateExpression(name, model),
+                ViewContext = viewContext
+            };
+        }
+
+        [Fact]
+        public void Process_AfterFailedPost_ShowsPostedText()
+        {
+            var helper = CreatePostedHelper("", "End", new EodtCore.EndOfDayTime(9, 0), "End", "25:00");
+            var output = CreateOutput();
+            helper.Process(CreateContext(), output);
+            Assert.Equal("25:00", output.Attributes["value"].Value.ToString());
+        }
+
+        [Fact]
+        public void Process_AfterFailedPost_EmptyPostedText_RendersEmpty()
+        {
+            var helper = CreatePostedHelper("", "End", new EodtCore.EndOfDayTime(9, 0), "End", "");
+            var output = CreateOutput();
+            helper.Process(CreateContext(), output);
+            Assert.False(output.Attributes.ContainsName("value"));
+        }
+
+        [Fact]
+        public void Process_AfterFailedPost_InsideEditorTemplate_ReadsFullName()
+        {
+            var helper = CreatePostedHelper("Shift", "End", null, "Shift.End", "12:");
+            var output = CreateOutput();
+            helper.Process(CreateContext(), output);
+            Assert.Equal("12:", output.Attributes["value"].Value.ToString());
+        }
+
+        [Fact]
+        public void Process_OtherFieldPosted_ShowsModelValue()
+        {
+            var helper = CreatePostedHelper("", "End", new EodtCore.EndOfDayTime(17, 0), "Start", "25:00");
+            var output = CreateOutput();
+            helper.Process(CreateContext(), output);
+            Assert.Equal("17:00", output.Attributes["value"].Value.ToString());
+        }
+
         [Fact]
         public void Process_WithoutCssClass_NoClassAttribute()
         {
