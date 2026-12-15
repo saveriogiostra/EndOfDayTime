@@ -50,7 +50,7 @@ namespace EndOfDayTime.AspNet
         {
             var input = new TagBuilder("input");
             input.Attributes["type"]            = "text";
-            input.Attributes["id"]              = name.Replace(".", "_");
+            input.Attributes["id"]              = TagBuilder.CreateSanitizedId(name, "_");
             input.Attributes["name"]            = name;
             input.Attributes["maxlength"]       = "5";
             input.Attributes["placeholder"]     = "HH:mm";

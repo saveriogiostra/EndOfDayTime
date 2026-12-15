@@ -102,6 +102,57 @@ namespace EndOfDayTime.Blazor.Tests
             Assert.Equal(new EodtCore.EndOfDayTime(0, 0), model.End);
         }
 
+        // ── Value changed from outside ───────────────────────────────────
+
+        private IRenderedComponent<EndOfDayTimeInput<EodtCore.EndOfDayTime?>> RenderNullableInput(
+            NullableTestModel model)
+        {
+            SetupJSInterop();
+            return RenderComponent<EndOfDayTimeInput<EodtCore.EndOfDayTime?>>(parameters => parameters
+                .Add(p => p.Value, model.End)
+                .Add(p => p.ValueChanged, v => model.End = v)
+                .Add(p => p.ValueExpression, () => model.End));
+        }
+
+        private int SetValueCalls(string value) =>
+            JSInterop.Invocations.Count(i => i.Identifier == "setValue" && Equals(i.Arguments[0], value));
+
+        [Fact]
+        public void ValueSetAfterFirstRender_IsShown()
+        {
+            var cut = RenderNullableInput(new NullableTestModel());
+            cut.SetParametersAndRender(p => p.Add(x => x.Value, new EodtCore.EndOfDayTime(9, 30)));
+            cut.WaitForAssertion(() => Assert.Equal(1, SetValueCalls("09:30")));
+        }
+
+        [Fact]
+        public void ValueClearedFromOutside_ClearsField()
+        {
+            var cut = RenderNullableInput(new NullableTestModel { End = new EodtCore.EndOfDayTime(9, 0) });
+            cut.SetParametersAndRender(p => p.Add(x => x.Value, (EodtCore.EndOfDayTime?)null));
+            cut.WaitForAssertion(() => Assert.Equal(1, SetValueCalls("")));
+        }
+
+        [Fact]
+        public void ValueFromUserInput_IsNotPushedBack()
+        {
+            var model = new NullableTestModel { End = new EodtCore.EndOfDayTime(9, 0) };
+            var cut = RenderNullableInput(model);
+            cut.InvokeAsync(() => cut.Instance.OnDigitsChanged("10:00"));
+            cut.SetParametersAndRender(p => p.Add(x => x.Value, model.End));
+            Assert.Equal(0, SetValueCalls("10:00"));
+        }
+
+        [Fact]
+        public void PartialInput_IsNotOverwrittenByUnchangedValue()
+        {
+            var model = new NullableTestModel { End = new EodtCore.EndOfDayTime(9, 0) };
+            var cut = RenderNullableInput(model);
+            cut.InvokeAsync(() => cut.Instance.OnDigitsChanged("12:"));
+            cut.SetParametersAndRender(p => p.Add(x => x.Value, model.End));
+            Assert.Equal(1, SetValueCalls("09:00")); // the initial render only
+        }
+
         // ── Validation error on blur ─────────────────────────────────────
 
         [Fact]

@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 All packages are released together and share one version number.
 
+## [Unreleased]
+
+### Fixed
+
+- **Entity Framework Core:** `ApplyEndOfDayTimeConverter()` no longer throws
+  `InvalidOperationException` on models with owned types; properties of owned types
+  now get the converter too.
+- **Blazor:** `EndOfDayTimeInput` now shows a `Value` set after the first render, for
+  example data loaded in `OnInitializedAsync` or a form reset from code. Before, the
+  field kept showing the first value.
+- **ASP.NET Core:** `<eodt-input asp-for>` now includes the field prefix of editor
+  templates and partials in `name` and `id`, so the posted value binds to the model.
+- **ASP.NET Core:** the tag helper and the HtmlHelper extensions generate `id` the same
+  way ASP.NET does (`Shifts[0].Start` → `Shifts_0__Start`), so `<label asp-for>` and
+  validation messages attach to the field.
+
 ## [2.0.0] - 2026-10-09
 
 2.0.0 fixes the handling of `00:00`, which the UI controls used to treat as "empty",

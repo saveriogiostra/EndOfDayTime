@@ -71,6 +71,40 @@ namespace EndOfDayTime.EntityFramework.Tests
         }
     }
 
+    // ── Owned and derived types with ApplyEndOfDayTimeConverter ──────────
+
+    public class TimeSlot
+    {
+        public EodtCore.EndOfDayTime From { get; set; }
+        public EodtCore.EndOfDayTime? To { get; set; }
+    }
+
+    public class Roster
+    {
+        public int Id { get; set; }
+        public TimeSlot Slot { get; set; } = new();
+    }
+
+    public class OnCallRoster : Roster
+    {
+        public EodtCore.EndOfDayTime CallFrom { get; set; }
+    }
+
+    public class RosterDbContextAuto : DbContext
+    {
+        public DbSet<Roster> Rosters { get; set; } = null!;
+
+        public RosterDbContextAuto(DbContextOptions<RosterDbContextAuto> options)
+            : base(options) { }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Roster>().OwnsOne(r => r.Slot);
+            modelBuilder.Entity<OnCallRoster>();
+            modelBuilder.ApplyEndOfDayTimeConverter();
+        }
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────
 
     public static class TestDbContextFactory
@@ -94,6 +128,8 @@ namespace EndOfDayTime.EntityFramework.Tests
         public static ShiftDbContextAuto CreateAuto() => Create<ShiftDbContextAuto>(o => new(o));
 
         public static ShiftDbContextConvention CreateConvention() => Create<ShiftDbContextConvention>(o => new(o));
+
+        public static RosterDbContextAuto CreateRosterAuto() => Create<RosterDbContextAuto>(o => new(o));
     }
 
     // ── Tests ────────────────────────────────────────────────────────────
@@ -231,6 +267,31 @@ namespace EndOfDayTime.EntityFramework.Tests
             using var ctx = TestDbContextFactory.CreateAuto();
             var entityType = ctx.Model.FindEntityType(typeof(WorkShift))!;
             Assert.Null(entityType.FindProperty(nameof(WorkShift.Ignored)));
+        }
+
+        [Fact]
+        public void Auto_OwnedAndDerivedTypes_RoundTrip()
+        {
+            using var ctx = TestDbContextFactory.CreateRosterAuto();
+
+            ctx.Rosters.AddRange(
+                new Roster { Slot = new TimeSlot { From = new EodtCore.EndOfDayTime(8, 0), To = null } },
+                new OnCallRoster
+                {
+                    Slot = new TimeSlot { From = new EodtCore.EndOfDayTime(0, 0), To = EodtCore.EndOfDayTime.EndOfDay },
+                    CallFrom = new EodtCore.EndOfDayTime(22, 0)
+                });
+            ctx.SaveChanges();
+            ctx.ChangeTracker.Clear();
+
+            // EF does not keep AddRange order across entity types, so look rows up by type.
+            var rosters = ctx.Rosters.ToList();
+            var plain = Assert.Single(rosters, r => r is not OnCallRoster);
+            Assert.Equal(new EodtCore.EndOfDayTime(8, 0), plain.Slot.From);
+            Assert.Null(plain.Slot.To);
+            var onCall = Assert.IsType<OnCallRoster>(Assert.Single(rosters, r => r is OnCallRoster));
+            Assert.True(onCall.Slot.To!.Value.IsEndOfDay);
+            Assert.Equal(new EodtCore.EndOfDayTime(22, 0), onCall.CallFrom);
         }
 
         // ── Conventions (UseEndOfDayTime) ────────────────────────────────

@@ -147,6 +147,41 @@ namespace EndOfDayTime.AspNet.Tests
             Assert.False(output.Attributes.ContainsName("value"));
         }
 
+        private static ViewContext CreateViewContext(string htmlFieldPrefix)
+        {
+            var viewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary());
+            viewData.TemplateInfo.HtmlFieldPrefix = htmlFieldPrefix;
+            return new ViewContext { ViewData = viewData };
+        }
+
+        [Fact]
+        public void Process_ForInsideEditorTemplate_IncludesFieldPrefix()
+        {
+            var helper = new EndOfDayTimeInputTagHelper()
+            {
+                For = CreateExpression("Start", new EodtCore.EndOfDayTime(9, 0)),
+                ViewContext = CreateViewContext("Shift")
+            };
+            var output = CreateOutput();
+            helper.Process(CreateContext(), output);
+            Assert.Equal("Shift.Start", output.Attributes["name"].Value.ToString());
+            Assert.Equal("Shift_Start", output.Attributes["id"].Value.ToString());
+        }
+
+        [Fact]
+        public void Process_ForCollectionItem_SanitizesIdLikeAspNet()
+        {
+            var helper = new EndOfDayTimeInputTagHelper()
+            {
+                For = CreateExpression("Shifts[0].Start", new EodtCore.EndOfDayTime(9, 0)),
+                ViewContext = CreateViewContext(string.Empty)
+            };
+            var output = CreateOutput();
+            helper.Process(CreateContext(), output);
+            Assert.Equal("Shifts[0].Start", output.Attributes["name"].Value.ToString());
+            Assert.Equal("Shifts_0__Start", output.Attributes["id"].Value.ToString());
+        }
+
         [Fact]
         public void Process_WithoutCssClass_NoClassAttribute()
         {

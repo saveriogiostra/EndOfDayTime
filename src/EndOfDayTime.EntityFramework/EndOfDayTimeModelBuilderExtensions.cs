@@ -75,9 +75,16 @@ namespace EndOfDayTime.EntityFramework
 
                 foreach (var clrProperty in clrProperties)
                 {
-                    modelBuilder.Entity(entityType.ClrType)
-                        .Property(clrProperty.PropertyType, clrProperty.Name)
-                        .HasConversion(converter);
+                    // Configure through the entity type itself: modelBuilder.Entity(...)
+                    // throws for owned types. Inherited properties belong to the base entity type.
+                    var property = entityType.FindProperty(clrProperty.Name);
+                    if (property == null)
+                    {
+                        if (entityType.BaseType?.ClrType.GetProperty(clrProperty.Name) != null)
+                            continue;
+                        property = entityType.AddProperty(clrProperty);
+                    }
+                    property.SetValueConverter(converter);
                 }
             }
             return modelBuilder;
